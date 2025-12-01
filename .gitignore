@@ -1,5 +1,7 @@
 # Python
 __pycache__/
+.venv312
+AGENTS.md
 *.py[cod]
 *$py.class
 *.so

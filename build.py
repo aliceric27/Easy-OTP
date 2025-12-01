@@ -35,47 +35,90 @@ def create_icon():
     icon_path = Path("src/assets/icon.ico")
     if not icon_path.exists():
         try:
-            from PIL import Image, ImageDraw, ImageFont
-            
+            from PIL import Image, ImageDraw
+
             # 創建圖標圖片
             size = 256
             img = Image.new('RGBA', (size, size), (14, 17, 23, 255))  # 深色背景
             draw = ImageDraw.Draw(img)
-            
+
             # 繪製圓形背景
             margin = 20
             draw.ellipse(
-                [(margin, margin), (size-margin, size-margin)],
-                fill=(59, 130, 246, 255)  # 藍色
+                [(margin, margin), (size - margin, size - margin)],
+                fill=(59, 130, 246, 255),  # 藍色
             )
-            
-            # 繪製鎖圖標
-            try:
-                font = ImageFont.truetype("arial.ttf", 120)
-            except:
-                font = ImageFont.load_default()
-            
-            text = "🔐"
-            # 獲取文字邊界框
-            bbox = draw.textbbox((0, 0), text, font=font)
-            text_width = bbox[2] - bbox[0]
-            text_height = bbox[3] - bbox[1]
-            
-            # 計算居中位置
-            x = (size - text_width) // 2
-            y = (size - text_height) // 2 - 10
-            
-            draw.text((x, y), text, fill='white', font=font)
-            
+
+            # 以向量方式繪製鑰匙圖案（避免 emoji 不支援導致只剩圓形）
+            center_x, center_y = size // 2 - 10, size // 2
+            head_radius = 42
+
+            # 鑰匙圓頭
+            draw.ellipse(
+                [
+                    (center_x - head_radius, center_y - head_radius),
+                    (center_x + head_radius, center_y + head_radius),
+                ],
+                outline="white",
+                width=6,
+            )
+
+            # 圓頭內的小洞
+            inner_radius = 16
+            draw.ellipse(
+                [
+                    (center_x - inner_radius, center_y - inner_radius),
+                    (center_x + inner_radius, center_y + inner_radius),
+                ],
+                outline="white",
+                width=4,
+            )
+
+            # 鑰匙柄（長方形）
+            shaft_width = 22
+            shaft_length = 90
+            shaft_x1 = center_x + head_radius - 4
+            shaft_y1 = center_y - shaft_width // 2
+            shaft_x2 = shaft_x1 + shaft_length
+            shaft_y2 = center_y + shaft_width // 2
+            draw.rectangle(
+                [(shaft_x1, shaft_y1), (shaft_x2, shaft_y2)],
+                fill="white",
+            )
+
+            # 鑰匙齒
+            tooth_width = 18
+            tooth_height = 22
+            tooth_x = shaft_x1 + shaft_length * 0.55
+            draw.rectangle(
+                [
+                    (tooth_x, shaft_y2 - 2),
+                    (tooth_x + tooth_width, shaft_y2 + tooth_height),
+                ],
+                fill="white",
+            )
+            tooth_x2 = shaft_x1 + shaft_length * 0.8
+            draw.rectangle(
+                [
+                    (tooth_x2, shaft_y2 - 2),
+                    (tooth_x2 + tooth_width, shaft_y2 + tooth_height),
+                ],
+                fill="white",
+            )
+
             # 儲存為 ICO
             icon_path.parent.mkdir(parents=True, exist_ok=True)
-            img.save(icon_path, format='ICO', sizes=[(256, 256), (128, 128), (64, 64), (32, 32), (16, 16)])
+            img.save(
+                icon_path,
+                format="ICO",
+                sizes=[(256, 256), (128, 128), (64, 64), (32, 32), (16, 16)],
+            )
             print(f"  已創建圖標: {icon_path}")
-            
+
         except Exception as e:
             print(f"  創建圖標失敗: {e}")
             return None
-    
+
     return str(icon_path)
 
 

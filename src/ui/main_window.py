@@ -13,6 +13,16 @@ from datetime import datetime
 # 新增父目錄到路徑
 sys.path.append(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
+# Windows 上啟用高 DPI 感知，避免高解析度螢幕字體過小 / 模糊
+if sys.platform.startswith("win"):
+    try:
+        from ctypes import windll
+        # 1 = 系統 DPI 感知，2 = 每螢幕 DPI 感知（有些環境會失敗，故使用 1 較安全）
+        windll.shcore.SetProcessDpiAwareness(1)
+    except Exception:
+        # 若系統不支援，不影響程式正常執行
+        pass
+
 from src.core import OTPManager, OTPEntry, StorageManager
 from src.core.settings import settings
 from src.utils import QRHandler, ExportImportManager
@@ -26,6 +36,12 @@ class MainWindow(ctk.CTk):
     
     def __init__(self):
         super().__init__()
+        
+        # 初始化縮放，改善高解析度螢幕上的顯示
+        self._init_scaling()
+        
+        # 設定視窗圖示（支援原始碼與打包後執行）
+        self._set_window_icon()
         
         # 載入設定
         self._load_settings()
@@ -74,6 +90,49 @@ class MainWindow(ctk.CTk):
         
         # 註冊語言變更觀察者
         add_language_observer(self._on_language_changed)
+    
+    def _init_scaling(self):
+        """根據系統 DPI 調整縮放，避免高解析度下字體過小"""
+        try:
+            # 取得目前 DPI（每英吋像素），預設 96 DPI 對應縮放 1.0
+            dpi = self.winfo_fpixels("1i")
+            scale = dpi / 96.0 if dpi > 0 else 1.0
+            
+            # 限制縮放範圍，避免誇張倍數
+            scale = max(1.0, min(scale, 2.0))
+            
+            # 套用到 CustomTkinter
+            try:
+                # 新版 API
+                ctk.set_widget_scaling(scale)
+                ctk.set_window_scaling(scale)
+            except AttributeError:
+                # 舊版 fallback
+                try:
+                    ctk.set_scaling(scale)
+                except Exception:
+                    pass
+        except Exception as e:
+            print(f"[WARN] 初始化 DPI 縮放失敗: {e}")
+    
+    def _set_window_icon(self):
+        """設定應用程式視窗圖示"""
+        try:
+            # PyInstaller 打包後的臨時資料夾
+            if hasattr(sys, "_MEIPASS"):
+                base_dir = sys._MEIPASS
+                icon_path = os.path.join(base_dir, "assets", "icon.ico")
+            else:
+                # 開發模式：使用 src/assets/icon.ico
+                src_root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+                icon_path = os.path.join(src_root, "assets", "icon.ico")
+            
+            if sys.platform.startswith("win") and os.path.exists(icon_path):
+                # Windows 使用 ICO 檔作為視窗圖示
+                self.iconbitmap(icon_path)
+        except Exception as e:
+            # 圖示設定失敗時不影響主程式執行
+            print(f"[WARN] 設定視窗圖示失敗: {e}")
     
     def _create_widgets(self):
         """創建組件"""
